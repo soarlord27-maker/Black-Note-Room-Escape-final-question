@@ -1,0 +1,490 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>치료제 찾기 프로그램</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #fafbfd;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Top-right Timer Styling */
+        #timer-container {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #e1e8ed;
+            padding: 12px 20px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(149, 157, 165, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ff5e62;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+
+        #timer-container.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .timer-icon {
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.15); }
+        }
+
+        /* App container */
+        .app-container {
+            text-align: center;
+            z-index: 2;
+        }
+
+        .title {
+            font-size: 1.8rem;
+            color: #333d4b;
+            font-weight: 800;
+            margin-bottom: 40px;
+            letter-spacing: -0.5px;
+        }
+
+        /* Keyboard-like Keycap Layout container */
+        .keyboard-row {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Extreme 3D Keyboard Keycap Button Styling */
+        .keycap {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            padding: 0;
+            background: transparent;
+            transition: transform 0.08s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* The depth / bottom layer of the 3D button */
+        .keycap-depth {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            background: #cbd5e1; /* Fallback */
+            transform: translateY(12px);
+            transition: transform 0.08s ease;
+        }
+
+        /* Top interactive layer of the keycap */
+        .keycap-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            transform: translateY(0px);
+            transition: transform 0.08s ease, filter 0.2s ease;
+            box-shadow: 
+                inset 0 4px 6px rgba(255, 255, 255, 0.6),
+                inset 0 -4px 6px rgba(0, 0, 0, 0.15),
+                0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Individual Pastel Gradient Color Configurations */
+        /* Button A: Pastel Sky Blue */
+        .keycap-a .keycap-depth {
+            background: linear-gradient(to bottom, #729ebb, #4e7894);
+            box-shadow: 0 12px 0 #3a5c73, 0 16px 20px rgba(0, 0, 0, 0.15);
+        }
+        .keycap-a .keycap-top {
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 40%, #7dd3fc 100%);
+            color: #0369a1;
+            text-shadow: 0 2px 3px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Button B: Pastel Light Green */
+        .keycap-b .keycap-depth {
+            background: linear-gradient(to bottom, #8bbd8b, #699a69);
+            box-shadow: 0 12px 0 #4f784f, 0 16px 20px rgba(0, 0, 0, 0.15);
+        }
+        .keycap-b .keycap-top {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 40%, #bbf7d0 100%);
+            color: #15803d;
+            text-shadow: 0 2px 3px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Button C: Pastel Pink */
+        .keycap-c .keycap-depth {
+            background: linear-gradient(to bottom, #caa0b1, #ad7e92);
+            box-shadow: 0 12px 0 #8d5c71, 0 16px 20px rgba(0, 0, 0, 0.15);
+        }
+        .keycap-c .keycap-top {
+            background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 40%, #fecdd3 100%);
+            color: #be185d;
+            text-shadow: 0 2px 3px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Pressed State (Tactile mechanical key click) */
+        .keycap:active:not(.disabled) .keycap-top {
+            transform: translateY(10px);
+            box-shadow: 
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .keycap:active:not(.disabled) .keycap-depth {
+            transform: translateY(10px);
+            box-shadow: 0 2px 0 #333, 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Disabled State styling (When timer is active) */
+        .keycap.disabled {
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .keycap.disabled .keycap-top {
+            filter: grayscale(0.8) opacity(0.6);
+        }
+        .keycap.disabled .keycap-depth {
+            filter: grayscale(0.8) opacity(0.6);
+        }
+
+        /* Alerts/Notices Overlay styling */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 35px 50px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            transform: scale(0.8);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .modal-desc {
+            font-size: 1.05rem;
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 24px;
+            word-break: keep-all;
+        }
+
+        .modal-btn {
+            background: #1e1e1e;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .modal-btn:hover {
+            background: #333333;
+        }
+
+        /* Alert Types colors */
+        .type-fail .modal-title {
+            color: #f43f5e;
+        }
+        .type-success .modal-title {
+            color: #10b981;
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Countdown Timer (Top-right) -->
+    <div id="timer-container">
+        <span class="timer-icon">⏳</span>
+        <span id="timer-text">01:00</span>
+    </div>
+
+    <!-- Main Application UI -->
+    <div class="app-container">
+        <h1 class="title">올바른 치료제 버튼을 선택하세요</h1>
+        <div class="keyboard-row">
+            <!-- Keycap A -->
+            <button class="keycap keycap-a" onclick="handlePress('A')">
+                <div class="keycap-depth"></div>
+                <div class="keycap-top">A</div>
+            </button>
+            
+            <!-- Keycap B -->
+            <button class="keycap keycap-b" onclick="handlePress('B')">
+                <div class="keycap-depth"></div>
+                <div class="keycap-top">B</div>
+            </button>
+            
+            <!-- Keycap C -->
+            <button class="keycap keycap-c" onclick="handlePress('C')">
+                <div class="keycap-depth"></div>
+                <div class="keycap-top">C</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Notice/Modal Overlay -->
+    <div class="overlay" id="overlay">
+        <div class="modal" id="modal">
+            <h2 class="modal-title" id="modal-title">결과</h2>
+            <p class="modal-desc" id="modal-desc">메시지 내용</p>
+            <button class="modal-btn" onclick="closeModal()">확인</button>
+        </div>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        let cooldownActive = false;
+        let cooldownTimer = null;
+        let timeLeft = 60; // 1 minute in seconds
+
+        const timerContainer = document.getElementById('timer-container');
+        const timerText = document.getElementById('timer-text');
+        const overlay = document.getElementById('overlay');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const buttons = document.querySelectorAll('.keycap');
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Handle Window Resize for Confetti Canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Button Action Logic
+        function handlePress(buttonId) {
+            if (cooldownActive) return;
+
+            if (buttonId === 'A' || buttonId === 'B') {
+                // FAIL scenario
+                showModal(
+                    '실패!', 
+                    '실패! 1분 있다가 다시 시도해주세요.', 
+                    'type-fail'
+                );
+                startCooldown();
+            } else if (buttonId === 'C') {
+                // SUCCESS scenario
+                showModal(
+                    '성공!', 
+                    '성공! 치료제를 통해 바이러스를 모두 치료했습니다.', 
+                    'type-success'
+                );
+                triggerConfetti();
+            }
+        }
+
+        // Timer and Cooldown Controller
+        function startCooldown() {
+            cooldownActive = true;
+            timeLeft = 60;
+            updateTimerDisplay();
+            
+            // Disable all buttons
+            buttons.forEach(btn => btn.classList.add('disabled'));
+            timerContainer.classList.add('active');
+
+            cooldownTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(cooldownTimer);
+                    endCooldown();
+                }
+            }, 1000);
+        }
+
+        function endCooldown() {
+            cooldownActive = false;
+            buttons.forEach(btn => btn.classList.remove('disabled'));
+            timerContainer.classList.remove('active');
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const seconds = (timeLeft % 60).toString().padStart(2, '0');
+            timerText.textContent = `${minutes}:${seconds}`;
+        }
+
+        // Modal Controllers
+        function showModal(title, desc, typeClass) {
+            modal.className = `modal ${typeClass}`;
+            modalTitle.textContent = title;
+            modalDesc.textContent = desc;
+            overlay.classList.add('active');
+        }
+
+        function closeModal() {
+            overlay.classList.remove('active');
+        }
+
+        // --- Confetti Effect Algorithm ---
+        let confettiPieces = [];
+        let confettiAnimationId = null;
+
+        class Confetti {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * -canvas.height - 20;
+                this.size = Math.random() * 8 + 6;
+                this.color = `hsl(${Math.random() * 360}, 80%, 65%)`;
+                this.speedX = Math.random() * 4 - 2;
+                this.speedY = Math.random() * 5 + 5;
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 4 - 2;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.rotation += this.rotationSpeed;
+
+                // Fall slowly or sweep to the side
+                this.speedX += Math.sin(this.y / 30) * 0.1;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        function triggerConfetti() {
+            // Cancel previous active confetti loops if any
+            if (confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+            }
+            
+            confettiPieces = [];
+            for (let i = 0; i < 150; i++) {
+                confettiPieces.push(new Confetti());
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let piecesRemaining = false;
+
+                confettiPieces.forEach(p => {
+                    if (p.y < canvas.height + 20) {
+                        p.update();
+                        p.draw();
+                        piecesRemaining = true;
+                    }
+                });
+
+                if (piecesRemaining) {
+                    confettiAnimationId = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animate();
+        }
+    </script>
+</body>
+</html>
